@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SearchAI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #0a0a1a;
+            color: #e0e0ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .cyber-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+            pointer-events: none;
+            background: 
+                linear-gradient(rgba(18, 18, 38, 0.9), rgba(18, 18, 38, 0.9)),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, #0ff2 3px, #0ff2 3px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, #0ff2 3px, #0ff2 3px);
+            background-size: cover, 20px 20px, 20px 20px;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(transparent 24px, rgba(0, 150, 255, 0.05) 25px),
+                linear-gradient(90deg, transparent 24px, rgba(0, 150, 255, 0.05) 25px);
+            background-size: 25px 25px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            border: 1px solid #00aaff;
+            border-radius: 8px;
+            background: rgba(10, 20, 40, 0.7);
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3rem;
+            margin-bottom: 1rem;
+            color: #00eeff;
+            text-shadow: 0 0 15px #00aaff;
+            animation: pulse 3s infinite alternate;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0c8ff;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .upload-container {
+                flex-direction: column;
+            }
+        }
+
+        .upload-box {
+            flex: 1;
+            padding: 2rem;
+            border: 2px dashed #00aaff;
+            border-radius: 8px;
+            text-align: center;
+            background: rgba(10, 20, 40, 0.5);
+            transition: all 0.3s;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .upload-box.drag-over {
+            background: rgba(0, 120, 255, 0.2);
+            border-color: #00eeff;
+            box-shadow: 0 0 20px rgba(0, 238, 255, 0.5);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #00aaff;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            margin-bottom: 1.5rem;
+            color: #a0c8ff;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .browse-btn {
+            padding: 0.8rem 1.5rem;
+            background: linear-gradient(45deg, #0066cc, #00aaff);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.1rem;
+        }
+
+        .browse-btn:hover {
+            background: linear-gradient(45deg, #00aaff, #00eeff);
+            box-shadow: 0 0 15px rgba(0, 170, 255, 0.5);
+        }
+
+        .file-info {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #00ccff;
+        }
+
+        .file-preview {
+            margin-top: 1rem;
+            max-height: 100px;
+            overflow-y: auto;
+            width: 100%;
+            text-align: left;
+            padding: 0.5rem;
+            background: rgba(0, 30, 60, 0.3);
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .process-btn {
+            display: block;
+            margin: 0 auto 3rem;
+            padding: 1.2rem 3rem;
+            background: linear-gradient(45deg, #0066cc, #00aaff);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.1rem;
+            font-size: 1.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .process-btn:hover {
+            background: linear-gradient(45deg, #00aaff, #00eeff);
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .process-btn:disabled {
+            background: #444466;
+            color: #8888aa;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .results-container {
+            background: rgba(10, 20, 40, 0.7);
+            border: 1px solid #00aaff;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #00aaff;
+        }
+
+        .results-title {
+            font-size: 1.5rem;
+            color: #00eeff;
+            text-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
+        }
+
+        .results-count {
+            font-size: 1.2rem;
+            color: #00ccff;
+        }
+
+        .results-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+
+        .result-item {
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: rgba(0, 50, 100, 0.3);
+            border-left: 3px solid #00aaff;
+            border-radius: 4px;
+            animation: fadeIn 0.5s ease-out;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-item:hover {
+            background: rgba(0, 100, 200, 0.3);
+            transform: translateX(5px);
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 2rem;
+            color: #a0c8ff;
+            font-style: italic;
+        }
+
+        .scan-line {
+            position: absolute;
+            height: 2px;
+            width: 100%;
+            background: linear-gradient(90deg, transparent, #00eeff, transparent);
+            top: 0;
+            left: 0;
+            animation: scan 3s linear infinite;
+            display: none;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 1rem;
+            color: #00ccff;
+            font-style: italic;
+        }
+
+        .debug-info {
+            background: rgba(0, 30, 60, 0.5);
+            border: 1px solid #0066aa;
+            border-radius: 4px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #88ccff;
+        }
+
+        .debug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .debug-toggle {
+            color: #00aaff;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .debug-content {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(0, 20, 40, 0.5);
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .list-content {
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.7;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0.7;
+            }
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+            }
+            100% {
+                top: 100%;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 1rem;
+            color: #88aaff;
+            font-size: 0.9rem;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 20, 40, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00aaff;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00eeff;
+        }
+        
+        /* Logo styling */
+        .logo {
+            max-width: 120px;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 0 10px rgba(0, 170, 255, 0.5));
+        }
+    </style>
+</head>
+<body>
+    <div class="cyber-bg"></div>
+    <div class="grid-overlay"></div>
+    
+    <div class="container">
+        <header>
+            <!-- Logo adicionado aqui -->
+            <img src="logo.png" alt="SearchAI Logo" class="logo">
+            <h1>FIND THE MATCH<span style="color: #00eeff"></span></h1>
+            <!-- Texto alterado de "Advanced List Matching System - Upload two files to find matching names" para "Find the match." -->
+            <p class="subtitle">Advanced List Matching System - Upload two files to find matching names.</p>
+            <div class="scan-line" id="scanLine"></div>
+        </header>
+        
+        <div class="upload-container">
+            <div class="upload-box" id="dropZoneA">
+                <div class="upload-icon">📁</div>
+                <p class="upload-text">Drag & drop your List A file here</p>
+                <p class="upload-text">- OR -</p>
+                <input type="file" id="fileInputA" class="file-input" accept=".txt">
+                <button class="browse-btn" onclick="document.getElementById('fileInputA').click()">Browse Files</button>
+                <p class="file-info" id="fileInfoA">No file selected</p>
+                <div class="file-preview" id="previewA"></div>
+            </div>
+            
+            <div class="upload-box" id="dropZoneB">
+                <div class="upload-icon">📁</div>
+                <p class="upload-text">Drag & drop your List B file here</p>
+                <p class="upload-text">- OR -</p>
+                <input type="file" id="fileInputB" class="file-input" accept=".txt">
+                <button class="browse-btn" onclick="document.getElementById('fileInputB').click()">Browse Files</button>
+                <p class="file-info" id="fileInfoB">No file selected</p>
+                <div class="file-preview" id="previewB"></div>
+            </div>
+        </div>
+        
+        <button id="processBtn" class="process-btn" disabled>Process Lists</button>
+        
+        <div class="results-container">
+            <div class="results-header">
+                <h2 class="results-title">Matching Results</h2>
+                <div class="results-count" id="resultsCount">0 matches</div>
+            </div>
+            <div class="results-list" id="resultsList">
+                <div class="no-results">Upload two files to find matching names</div>
+            </div>
+            <div class="status-message" id="statusMessage"></div>
+        </div>
+
+        <div class="debug-info">
+            <div class="debug-header">
+                <strong>Debug Information:</strong>
+                <span class="debug-toggle" onclick="toggleDebug()">▼ Collapse</span>
+            </div>
+            <div class="debug-content" id="debugContent">
+                <div>No files processed yet. Debug information will appear here.</div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>SearchAI &copy; 2025 | Advanced Pattern Recognition System</p>
+        </footer>
+    </div>
+
+    <script>
+        // Global variables
+        let fileA = null;
+        let fileB = null;
+        let fileAContent = "";
+        let fileBContent = "";
+        
+        // DOM elements
+        const dropZoneA = document.getElementById('dropZoneA');
+        const dropZoneB = document.getElementById('dropZoneB');
+        const fileInputA = document.getElementById('fileInputA');
+        const fileInputB = document.getElementById('fileInputB');
+        const fileInfoA = document.getElementById('fileInfoA');
+        const fileInfoB = document.getElementById('fileInfoB');
+        const previewA = document.getElementById('previewA');
+        const previewB = document.getElementById('previewB');
+        const processBtn = document.getElementById('processBtn');
+        const resultsList = document.getElementById('resultsList');
+        const resultsCount = document.getElementById('resultsCount');
+        const scanLine = document.getElementById('scanLine');
+        const statusMessage = document.getElementById('statusMessage');
+        const debugContent = document.getElementById('debugContent');
+        
+        // Set up drag and drop for List A
+        ['dragenter', 'dragoover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZoneA.addEventListener(eventName, preventDefaults, false);
+            dropZoneB.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        // Highlight drop zone when item is dragged over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZoneA.addEventListener(eventName, highlight, false);
+            dropZoneB.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZoneA.addEventListener(eventName, unhighlight, false);
+            dropZoneB.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight(e) {
+            this.classList.add('drag-over');
+        }
+        
+        function unhighlight(e) {
+            this.classList.remove('drag-over');
+        }
+        
+        // Handle dropped files
+        dropZoneA.addEventListener('drop', handleDropA, false);
+        dropZoneB.addEventListener('drop', handleDropB, false);
+        
+        function handleDropA(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFilesA(files[0]);
+            }
+        }
+        
+        function handleDropB(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFilesB(files[0]);
+            }
+        }
+        
+        // Handle file input changes
+        fileInputA.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                handleFilesA(this.files[0]);
+            }
+        });
+        
+        fileInputB.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                handleFilesB(this.files[0]);
+            }
+        });
+        
+        function handleFilesA(file) {
+            if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+                fileA = file;
+                fileInfoA.textContent = `Selected: ${file.name} (${formatFileSize(file.size)})`;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    fileAContent = e.target.result;
+                    previewA.innerHTML = `<div class="list-content">${fileAContent}</div>`;
+                    updateDebugInfo();
+                };
+                reader.readAsText(file);
+                
+                checkFilesReady();
+            } else {
+                fileInfoA.textContent = 'Please select a file';
+                fileA = null;
+                fileAContent = "";
+                previewA.innerHTML = "";
+            }
+        }
+        
+        function handleFilesB(file) {
+            if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+                fileB = file;
+                fileInfoB.textContent = `Selected: ${file.name} (${formatFileSize(file.size)})`;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    fileBContent = e.target.result;
+                    previewB.innerHTML = `<div class="list-content">${fileBContent}</div>`;
+                    updateDebugInfo();
+                };
+                reader.readAsText(file);
+                
+                checkFilesReady();
+            } else {
+                fileInfoB.textContent = 'Please select a file';
+                fileB = null;
+                fileBContent = "";
+                previewB.innerHTML = "";
+            }
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' bytes';
+            else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            else return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+        
+        function checkFilesReady() {
+            if (fileA && fileB) {
+                processBtn.disabled = false;
+            } else {
+                processBtn.disabled = true;
+            }
+        }
+        
+        // Process the files when the button is clicked
+        processBtn.addEventListener('click', processFiles);
+        
+        function processFiles() {
+            if (!fileA || !fileB) return;
+            
+            // Show scanning animation
+            scanLine.style.display = 'block';
+            processBtn.disabled = true;
+            processBtn.textContent = 'Processing...';
+            statusMessage.textContent = 'Reading files...';
+            resultsList.innerHTML = '<div class="no-results">Processing files...</div>';
+            
+            // Parse the files and find matches
+            const listA = parseFileContent(fileAContent);
+            const listB = parseFileContent(fileBContent);
+            
+            updateDebugInfo(`List A: ${listA.length} names | List B: ${listB.length} names`);
+            
+            const matches = findMatches(listA, listB);
+            
+            // Display the results
+            displayResults(matches);
+            
+            // Hide scanning animation
+            scanLine.style.display = 'none';
+            processBtn.disabled = false;
+            processBtn.textContent = 'Process Lists';
+            statusMessage.textContent = `Processing complete. Found ${matches.length} matches.`;
+        }
+        
+        function parseFileContent(content) {
+            // Split by new lines and filter out empty lines
+            return content.split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        }
+        
+        function findMatches(listA, listB) {
+            // Create a Set from listB for faster lookup
+            const setB = new Set(listB.map(item => item.toLowerCase()));
+            
+            // Find items in listA that are also in listB (case insensitive)
+            return listA.filter(item => setB.has(item.toLowerCase()));
+        }
+        
+        function displayResults(matches) {
+            if (matches.length === 0) {
+                resultsList.innerHTML = '<div class="no-results">No matching names found</div>';
+                resultsCount.textContent = '0 matches';
+            } else {
+                resultsCount.textContent = `${matches.length} match${matches.length !== 1 ? 'es' : ''}`;
+                
+                resultsList.innerHTML = '';
+                matches.forEach((match, index) => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'result-item';
+                    resultItem.innerHTML = `
+                        <span>${match}</span>
+                        <span style="color: #00ccff; font-size: 0.9rem;">Match #${index + 1}</span>
+                    `;
+                    resultsList.appendChild(resultItem);
+                });
+            }
+        }
+        
+        function updateDebugInfo(message) {
+            if (message) {
+                debugContent.innerHTML = `<div>${message}</div>`;
+            } else {
+                let debugHTML = "";
+                
+                if (fileA) {
+                    debugHTML += `<div><strong>File A:</strong> ${fileA.name}</div>`;
+                    debugHTML += `<div><strong>List A Preview:</strong> ${fileAContent.split('\n').slice(0, 5).join(', ')}${fileAContent.split('\n').length > 5 ? '...' : ''}</div>`;
+                } else {
+                    debugHTML += `<div><strong>File A:</strong> None</div>`;
+                }
+                
+                if (fileB) {
+                    debugHTML += `<div><strong>File B:</strong> ${fileB.name}</div>`;
+                    debugHTML += `<div><strong>List B Preview:</strong> ${fileBContent.split('\n').slice(0, 5).join(', ')}${fileBContent.split('\n').length > 5 ? '...' : ''}</div>`;
+                } else {
+                    debugHTML += `<div><strong>File B:</strong> None</div>`;
+                }
+                
+                debugContent.innerHTML = debugHTML;
+            }
+        }
+        
+        function toggleDebug() {
+            const debugContent = document.querySelector('.debug-content');
+            const toggleBtn = document.querySelector('.debug-toggle');
+            
+            if (debugContent.style.display === 'none') {
+                debugContent.style.display = 'block';
+                toggleBtn.textContent = '▼ Collapse';
+            } else {
+                debugContent.style.display = 'none';
+                toggleBtn.textContent = '▲ Expand';
+            }
+        }
+        
+        // Add some cyber effects
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add cyber lines animation
+            const cyberBg = document.querySelector('.cyber-bg');
+            for (let i = 0; i < 20; i++) {
+                const line = document.createElement('div');
+                line.style.position = 'absolute';
+                line.style.top = Math.random() * 100 + '%';
+                line.style.left = Math.random() * 100 + '%';
+                line.style.width = Math.random() * 100 + 50 + 'px';
+                line.style.height = '1px';
+                line.style.background = 'linear-gradient(90deg, transparent, #00eeff, transparent)';
+                line.style.transform = 'rotate(' + (Math.random() * 180 - 90) + 'deg)';
+                line.style.opacity = Math.random() * 0.3;
+                line.style.animation = `pulse ${Math.random() * 5 + 3}s infinite alternate`;
+                cyberBg.appendChild(line);
+            }
+            
+            // Initialize debug info
+            updateDebugInfo();
+        });
+    </script>
+</body>
+</html>
